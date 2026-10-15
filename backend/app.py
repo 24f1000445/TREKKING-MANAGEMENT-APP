@@ -12,7 +12,7 @@ from controllers.user_datastore import user_datastore
 
 def create_app():
     app=Flask(__name__)
-
+    CORS(app,origins=["http://localhost:5173","http://127.0.0.1:5000"])
     app.config.from_object(Config)
 
     db.init_app(app)
@@ -64,8 +64,14 @@ api.add_resource(TrekDetailAPI,"/treks/<int:trek_id>")
 api.add_resource(StaffAPI, "/staff")
 api.add_resource(StaffDetailAPI, "/staff/<int:staff_id>")
 api.add_resource(AssignStaffAPI, "/treks/<int:trek_id>/assign-staff")
-api.add_resource(BookingAPI, "/bookings")
-api.add_resource(BookingAPI, "/bookings/<int:booking_id>")
+
+api.add_resource(
+    BookingAPI,
+    "/bookings",
+    "/bookings/<int:booking_id>",
+    endpoint="booking_api"
+)
+
 api.add_resource(UserProfileAPI,"/user/profile")
 api.add_resource(AdminDashboardAPI,"/admin/dashboard")
 api.add_resource(AdminUserAPI,"/admin/users")

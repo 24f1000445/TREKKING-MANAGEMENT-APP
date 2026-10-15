@@ -45,6 +45,7 @@ class LoginAPI(Resource):
         response = {
             'message': 'Login successful.',
             'user_details' : {
+                'name': user.name,
                 'email': user.email,
                 'roles': [role.name for role in user.roles],
                 'auth_token': auth_token
@@ -96,7 +97,7 @@ class RegisterAPI(Resource):
             }
             return make_response(jsonify(result),400)
 
-        user_role=user_datastore.find_role('trekker')
+        user_role = user_datastore.find_role('user')
         user_datastore.create_user(
             name=name,
             email=email,
