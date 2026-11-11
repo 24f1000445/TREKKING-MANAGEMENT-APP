@@ -39,6 +39,7 @@ class User(db.Model,UserMixin):
 
 
 class UserRoles(db.Model):
+    __tablename__ = "user_roles"
 
     id = db.Column(db.Integer,primary_key=True)
     user_id = db.Column(db.Integer,db.ForeignKey('users.id'))
@@ -95,5 +96,34 @@ class StaffProfile(db.Model):
     id = db.Column(db.Integer,primary_key=True)
     user_id = db.Column(db.Integer,db.ForeignKey("users.id"),unique=True,nullable=False)
 
+    experience = db.Column(db.Integer, default=0)
+    specialization = db.Column(db.String(100))
+
     user = db.relationship(
         "User",backref=db.backref("staff_profile",uselist=False))
+
+
+class TrekStaffAssignment(db.Model):
+    __tablename__ = "trek_staff_assignments"
+
+    id = db.Column(db.Integer, primary_key=True)
+
+    trek_id = db.Column(
+        db.Integer,
+        db.ForeignKey("treks.id"),
+        nullable=False
+    )
+
+    staff_id = db.Column(
+        db.Integer,
+        db.ForeignKey("users.id"),
+        nullable=False
+    )
+
+    __table_args__ = (
+        db.UniqueConstraint(
+            "trek_id",
+            "staff_id",
+            name="unique_trek_staff"
+        ),
+    )

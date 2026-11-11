@@ -4,7 +4,6 @@ import { ref } from 'vue'
 import { useRouter, RouterLink } from 'vue-router'
 import axios from 'axios'
 
-
 const email = ref('')
 const password = ref('')
 const message = ref('')
@@ -14,8 +13,8 @@ const isError = ref(false)
 const router = useRouter()
 
 async function ValidateLogin() {
-  
-  message.value=''
+
+  message.value = ''
   isError.value = false
 
   if (!email.value || !password.value) {
@@ -23,35 +22,62 @@ async function ValidateLogin() {
     isError.value = true
     return
   }
+
   isLoading.value = true
 
-  try{
-    const response=await axios.post('http://localhost:5000/api/login', {
-      email: email.value,
-      password: password.value
-    })
+  try {
+    const response = await axios.post(
+      'http://localhost:5000/api/login',
+      {
+        email: email.value,
+        password: password.value
+      }
+    )
 
-    message.value = response.data.message
-    
     const userDetails = response.data.user_details
-    localStorage.setItem('userDetails', JSON.stringify(userDetails))
 
-    await router.push('/home')
-  
-} catch (error) {
-  console.error('Login error:', error.response?.data || error)
+    if (!userDetails?.auth_token) {
+      throw new Error('Invalid login response.')
+    }
 
-  message.value =
-    error.response?.data?.message ||
-    error.message ||
-    'Login failed'
+    localStorage.setItem(
+      'userDetails',
+      JSON.stringify(userDetails)
+    )
 
-  isError.value = true
-} finally {
-  isLoading.value = false
-}
+    message.value = response.data.message || 'Login successful.'
 
-  
+    // Role-based redirection
+    const roles = userDetails.roles || []
+
+    if (roles.includes('admin')) {
+      await router.push('/admin')
+    }
+    else if (roles.includes('staff')) {
+      await router.push('/staff')
+    }
+    else if (roles.includes('user')) {
+      await router.push('/home')
+    }
+    else {
+      message.value = 'No valid role assigned to this account.'
+      isError.value = true
+      localStorage.removeItem('userDetails')
+    }
+
+  } catch (error) {
+    console.error('Login error:', error.response?.data || error)
+
+    message.value =
+      error.response?.data?.message ||
+      error.message ||
+      'Login failed'
+
+    isError.value = true
+
+  } finally {
+    isLoading.value = false
+  }
 }
 </script>
 
@@ -67,7 +93,12 @@ async function ValidateLogin() {
 
         <div class="hero-content">
           <span class="hero-tag">YOUR NEXT ADVENTURE</span>
-          <h1>Find your path.<br />Feel alive.</h1>
+
+          <h1>
+            Find your path.<br />
+            Feel alive.
+          </h1>
+
           <p>
             Discover beautiful trails, explore the mountains,
             and make every journey unforgettable.
@@ -83,10 +114,13 @@ async function ValidateLogin() {
       >
         <div class="login-card">
 
-          <div class="welcome-label">WELCOME BACK</div>
+          <div class="welcome-label">
+            WELCOME BACK
+          </div>
 
           <h2>LOGIN</h2>
-          
+
+          <!-- Success / Error Message -->
           <div
             v-if="message"
             class="alert"
@@ -96,8 +130,10 @@ async function ValidateLogin() {
             {{ message }}
           </div>
 
-          
+          <!-- Login Form -->
           <form @submit.prevent="ValidateLogin">
+
+            <!-- Email -->
             <div class="mb-4">
               <label for="email" class="form-label">
                 Email address
@@ -114,6 +150,7 @@ async function ValidateLogin() {
               />
             </div>
 
+            <!-- Password -->
             <div class="mb-3">
               <label for="password" class="form-label">
                 Password
@@ -130,21 +167,28 @@ async function ValidateLogin() {
               />
             </div>
 
+            <!-- Login Button -->
             <button
               type="submit"
               class="btn login-btn w-100"
+              :disabled="isLoading"
             >
-              Login to continue <span>→</span>
+              {{ isLoading ? 'Logging in...' : 'Login to continue' }}
+              <span v-if="!isLoading">→</span>
             </button>
+
           </form>
 
+          <!-- Register -->
           <div class="register-note">
             New to the trails?
+
             <RouterLink to="/register">
-            Trekker registration
+              Trekker registration
             </RouterLink>
           </div>
 
+          <!-- Footer -->
           <div class="security-note">
             <span>✦</span>
             Your next adventure starts here.
@@ -158,16 +202,15 @@ async function ValidateLogin() {
 </template>
 
 <style>
-
-
-
 .hero-panel {
   padding: 48px 8%;
   color: white;
+
   background:
-    linear-gradient(rgba(10,35,26,.4), rgba(10,35,26,.8)),
-
-
+    linear-gradient(
+      rgba(10, 35, 26, .4),
+      rgba(10, 35, 26, .8)
+    ),
     url('https://images.unsplash.com/photo-1554710869-95f3df6a3197?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D')
     center / cover no-repeat;
 }
@@ -188,8 +231,6 @@ async function ValidateLogin() {
 .brand {
   align-self: flex-start;
 }
-
-
 
 .form-panel {
   padding: 40px;
@@ -265,5 +306,5 @@ async function ValidateLogin() {
 .welcome-label {
   margin-bottom: 10px;
 }
-
 </style>
+

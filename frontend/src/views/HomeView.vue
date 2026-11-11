@@ -113,7 +113,7 @@ onMounted(loadTreks)
             </li>
 
             <li class="nav-item">
-              <RouterLink class="nav-link" to="/bookings">
+              <RouterLink class="nav-link" to="/my-bookings">
                 My Bookings
               </RouterLink>
             </li>

@@ -5,7 +5,7 @@
     <nav class="navbar navbar-dark bg-success shadow-sm">
       <div class="container">
         <span class="navbar-brand fw-bold">
-          🌿TrekMate
+          🌿 TrekMate
         </span>
 
         <button class="btn btn-light btn-sm" @click="logout">
@@ -87,10 +87,6 @@
           </div>
         </div>
       </div>
-
-      <p v-if="selectedSection" class="alert alert-info mt-4">
-        {{ selectedSection }} section will be connected next.
-      </p>
     </div>
   </div>
 </template>
@@ -110,7 +106,6 @@ const stats = ref({
 })
 
 const errorMessage = ref('')
-const selectedSection = ref('')
 
 async function loadDashboard() {
   const userDetails = JSON.parse(
@@ -146,7 +141,13 @@ async function loadDashboard() {
 }
 
 function openSection(section) {
-  selectedSection.value = section
+  if (section === 'treks') {
+    router.push('/admin/treks')
+  } else if (section === 'staff') {
+    router.push('/admin/staff')
+  } else if (section === 'users') {
+    router.push('/admin/users')
+  }
 }
 
 function logout() {
@@ -156,3 +157,4 @@ function logout() {
 
 onMounted(loadDashboard)
 </script>
+

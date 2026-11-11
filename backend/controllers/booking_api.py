@@ -4,7 +4,8 @@ from flask_security import auth_token_required, current_user,roles_required
 
 from controllers.models import Booking, Trek,User,Role
 from controllers.database import db
-
+from controllers.models import TrekStaffAssignment
+from controllers.redis_cache import clear_trek_cache
 
 
 
@@ -78,6 +79,7 @@ class BookingAPI(Resource):
         trek.available_slots = trek.available_slots - 1
 
         db.session.commit()
+        clear_trek_cache()
 
         result = {
             "message": "Trek booked successfully",
@@ -157,6 +159,7 @@ class BookingAPI(Resource):
             trek.available_slots = trek.available_slots + 1
 
         db.session.commit()
+        clear_trek_cache()
 
         result = {
             "message": "Booking cancelled successfully",
@@ -183,7 +186,11 @@ class StaffParticipantsAPI(Resource):
             }), 404)
 
         # Check that this trek is assigned to logged-in staff
-        if trek.staff_id != current_user.id:
+        assignment = TrekStaffAssignment.query.filter_by(
+            trek_id=trek_id,
+            staff_id=current_user.id).first()
+
+        if not assignment:
             return make_response(jsonify({
                 "message": "You are not assigned to this trek"
             }), 403)

@@ -1,23 +1,36 @@
+
 from flask_restful import Resource
-from flask import request,jsonify ,make_response
-from flask_security import auth_token_required,roles_required
+from flask import request, jsonify, make_response
+from flask_security import auth_token_required, roles_required
 
 from controllers.models import User, Role, Trek, Booking
 from controllers.database import db
 from controllers.user_datastore import user_datastore
 
+
+# ==============================
+# ADMIN DASHBOARD
+# ==============================
+
 class AdminDashboardAPI(Resource):
+
     @auth_token_required
     @roles_required("admin")
     def get(self):
-        total_treks=Trek.query.count()
 
-        trekker_role=user_datastore.find_role("trekker")
+        # Total treks
+        total_treks = Trek.query.count()
+
+        # Total trekkers
+        trekker_role = user_datastore.find_role("user")
 
         if trekker_role:
-            total_users=User.query.filter(User.roles.any(id=trekker_role.id)).count()
+            total_users = User.query.filter(
+                User.roles.any(id=trekker_role.id)
+            ).count()
         else:
-            total_users=0
+            total_users = 0
+
         # Total staff
         staff_role = user_datastore.find_role("staff")
 
@@ -40,7 +53,11 @@ class AdminDashboardAPI(Resource):
 
         return make_response(jsonify(result), 200)
 
-        
+
+# ==============================
+# MANAGE USERS - GET ALL USERS
+# ==============================
+
 class AdminUserAPI(Resource):
 
     @auth_token_required
@@ -55,9 +72,9 @@ class AdminUserAPI(Resource):
         # Filter by role
         if role:
 
-            if role not in ["trekker", "staff"]:
+            if role not in ["user", "staff"]:
                 result = {
-                    "message": "Role must be trekker or staff"
+                    "message": "Role must be user or staff"
                 }
                 return make_response(jsonify(result), 400)
 
@@ -89,9 +106,14 @@ class AdminUserAPI(Resource):
 
             user_roles = [role.name for role in user.roles]
 
-            # Do not show admin in this list
+            # Do not show admin
             if "admin" in user_roles:
                 continue
+
+            # Count bookings of each user
+            total_bookings = Booking.query.filter_by(
+                user_id=user.id
+            ).count()
 
             result.append({
                 "id": user.id,
@@ -99,11 +121,16 @@ class AdminUserAPI(Resource):
                 "email": user.email,
                 "phone": user.phone,
                 "roles": user_roles,
-                "active": user.active
+                "active": user.active,
+                "total_bookings": total_bookings
             })
 
         return make_response(jsonify(result), 200)
 
+
+# ==============================
+# ACTIVATE / DEACTIVATE USER
+# ==============================
 
 class AdminUserStatusAPI(Resource):
 
@@ -128,7 +155,7 @@ class AdminUserStatusAPI(Resource):
             }
             return make_response(jsonify(result), 400)
 
-        data = request.get_json()
+        data = request.get_json(silent=True)
 
         if not data:
             result = {
@@ -150,6 +177,7 @@ class AdminUserStatusAPI(Resource):
             }
             return make_response(jsonify(result), 400)
 
+        # Update user status
         user.active = active
 
         db.session.commit()
