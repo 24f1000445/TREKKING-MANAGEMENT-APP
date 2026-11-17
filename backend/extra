@@ -1,0 +1,14 @@
+
+redis-cli ping
+celery -A celery_app:celery worker --loglevel=info --pool=solo
+celery -A celery_app:celery beat --loglevel=info
+crontab(minute="*/1")
+
+python -m venv .env
+.\.env\Scripts\Activate.ps1
+python -m pip install -r requirement.txt
+
+
+python -c "from controllers.reminder_tasks import send_trek_reminders; print(send_trek_reminders.delay().get(timeout=30))"
+
+
